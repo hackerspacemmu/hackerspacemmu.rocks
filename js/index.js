@@ -67,7 +67,7 @@
   };
   showFinal();
 
-  // Members, meetups and updates come from the same API as index.html.
+  // Members, meetups, updates, and hackathons come from the same API as index.html.
   // Values that land after the count-up has started are dropped.
   let countStarted = false;
   const liveCounts = Promise.all(
@@ -76,9 +76,21 @@
       .map((el) =>
         fetch(`${CONFIG.API_BASE_URL}/api/v1/${el.dataset.endpoint}/count`)
           .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
-          .then(({ total }) => {
+          .then((data) => {
+            const nestedTotal = el.dataset.countPath
+              ? el.dataset.countPath.split('.').reduce((value, key) => value?.[key], data)
+              : undefined;
+            const rawTotal = data.total ?? nestedTotal;
+            const total =
+              typeof rawTotal === 'number'
+                ? rawTotal
+                : typeof rawTotal === 'string' && rawTotal.trim() !== ''
+                  ? Number(rawTotal)
+                  : NaN;
             if (!countStarted && Number.isFinite(total)) {
               el.dataset.count = total;
+            } else if (!countStarted) {
+              console.warn(`No numeric count found for ${el.dataset.endpoint}`, data);
             }
           })
           .catch((err) => console.error(err)),
